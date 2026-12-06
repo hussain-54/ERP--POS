@@ -4,12 +4,14 @@ Repository target: `https://github.com/hussain-54/ERP--POS`
 
 This document never contains real secrets. Copy values from your secret store into local/host env files only.
 
+**Vercel (recommended co-hosted SPA + API):** see **[`docs/VERCEL_DEPLOYMENT.md`](./VERCEL_DEPLOYMENT.md)** — that guide is authoritative for framework, build command, Node 24, and env vars.
+
 ## Package manager & Node
 
 | Item | Value |
 |------|--------|
 | Package manager | **npm** (`package-lock.json`, `packageManager: npm@10.9.2`) |
-| Node | **20.x** (`.nvmrc`, `engines.node`) |
+| Node | **24.x** (`.nvmrc`, `engines.node`) |
 
 Do not commit competing lockfiles (pnpm/yarn/bun).
 
@@ -17,9 +19,9 @@ Do not commit competing lockfiles (pnpm/yarn/bun).
 
 | Target | Command | Notes |
 |--------|---------|--------|
-| **Vercel = Web only** | `npm ci` → `npm run build:web` | Output: `apps/web/dist` (`vercel.json`) |
-| **API (separate host)** | `npm run build:packages` + `npm run build --prefix apps/api` | Not packaged by Vercel static output |
-| **Windows installer = Electron** | `npm run build:desktop` / future electron-builder | Must **not** run on Vercel |
+| **Vercel = SPA + API** | `npm ci` → `npm run build:vercel` | Build Output API → `.vercel/output` (`vercel.json`) |
+| **API-only host (Render/etc.)** | `npm run build:packages` + `npm run build --prefix apps/api` | See `render.yaml` / `Dockerfile.api` |
+| **Windows installer = Electron** | `npm run build:desktop` | Must **not** run on Vercel |
 
 Vercel must never run Electron packaging or Windows-only scripts. `.npmrc` must **not** set `script-shell=cmd.exe` (breaks Linux `esbuild` install).
 
@@ -29,25 +31,25 @@ Vercel must never run Electron packaging or Windows-only scripts. `.npmrc` must 
 apps/web          React + Vite + Tailwind frontend
 apps/api          Node.js + Express API
 apps/desktop      Electron scaffold (not production-ready)
-packages/*        contracts, domain, db, sync, offline, hardware, ui, ai
-supabase/migrations   Production schema (000001–000017)
+packages/*        contracts, domain, db, hardware, ui, ai, …
+supabase/migrations   Production schema
 supabase/seed.sql     Optional demo seed
-scripts/          Workspace link + db verify helpers
+scripts/          Workspace link, Vercel emit, db verify helpers
 docs/             Architecture, phase, readiness docs
-vercel.json       Web install/build/output for Vercel
+vercel.json       Install + build:vercel (framework null)
 ```
 
 ## 2. Required environment variables
 
-### Frontend (Vite) — set in Vercel Project Settings for builds
+### Frontend (Vite) — Vercel build-time
 
 | Variable | Notes |
 |----------|--------|
 | `VITE_SUPABASE_URL` | Project URL |
 | `VITE_SUPABASE_ANON_KEY` | Anon / publishable key only |
-| `VITE_API_URL` | Public API base URL |
+| `VITE_API_URL` | **Empty** on co-hosted Vercel; HTTPS API origin only for split deploy |
 
-### Backend (Node) — API host only
+### Backend (Node) — Vercel runtime and/or API host
 
 | Variable | Notes |
 |----------|--------|
@@ -56,8 +58,8 @@ vercel.json       Web install/build/output for Vercel
 | `SUPABASE_URL` | Same project URL |
 | `SUPABASE_ANON_KEY` | Anon key |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only — never in Vite** |
-| `API_PORT` | e.g. `4000` |
-| `API_CORS_ORIGIN` | Exact web origin (no localhost in production) |
+| `API_PORT` | e.g. `4000` (PaaS may inject `PORT`) |
+| `API_CORS_ORIGIN` | Exact web origin; required for custom domains / split host |
 | `LOG_LEVEL` | `info` / `debug` |
 
 Templates: `.env.example`, `.env.development.example`, `.env.staging.example`, `.env.production.example`.
@@ -80,15 +82,15 @@ Windows note: `scripts/link-workspaces.cjs` stubs packages (no symlinks).
 
 ## 4. Production build commands
 
-### Web (Vercel)
+### Vercel (SPA + serverless API)
 
 ```bash
 npm ci
-npm run build:web
-# → apps/web/dist
+npm run build:vercel
+# → .vercel/output (static + api.func, nodejs24.x)
 ```
 
-### Full monorepo (API + web)
+### Full monorepo (long-running API + web)
 
 ```bash
 npm ci
@@ -110,22 +112,25 @@ npm run build:desktop
 2. Apply all files in `supabase/migrations/` in order (or `npx supabase db push` / `db reset`).
 3. Optionally run `supabase/seed.sql`.
 4. Create Auth users and link `user_profiles`.
+5. Change any bootstrap/demo passwords before production.
 
 Fresh projects must not depend on dashboard-only tables — schema lives in migrations.
 
-## 6. Frontend deployment requirements (Vercel)
+## 6. Frontend + API on Vercel
 
-- Root of the GitHub repo; uses `vercel.json`.
-- Build `apps/web` with production `VITE_*` vars at **build time**.
-- Output directory: `apps/web/dist`.
-- Never inject `SUPABASE_SERVICE_ROLE_KEY` into the frontend build.
+See [`VERCEL_DEPLOYMENT.md`](./VERCEL_DEPLOYMENT.md). Summary:
 
-## 7. Backend deployment requirements
+- Framework: Other / none
+- Build: `npm run build:vercel`
+- Do **not** set output directory to `apps/web/dist`
+- Never inject `SUPABASE_SERVICE_ROLE_KEY` into the frontend build
 
-- Run Node 20.x on `apps/api` (`npm run start` after build), or use `Dockerfile.api` / `render.yaml`.
+## 7. Backend on a separate host
+
+- Run Node **24.x** on `apps/api` (`npm run start` after build), or use `Dockerfile.api` / `render.yaml`.
 - Set server env vars (including service role) via the host secret store.
-- Set `APP_ENV=production` and a non-localhost `API_CORS_ORIGIN` matching the Vercel web URL.
-- Listen port: `API_PORT` or PaaS `PORT`.
+- Set `APP_ENV=production` and a non-localhost `API_CORS_ORIGIN` matching the web origin.
+- Set `VITE_API_URL` on the web build to that API HTTPS URL.
 - Health check: `GET /health` (also `GET /health/supabase`).
 - Post-deploy smoke: `SMOKE_API_URL=… SMOKE_WEB_URL=… npm run smoke:online`
 
@@ -159,7 +164,7 @@ npm run build:desktop
 
 1. Ensure `docs/PRODUCTION_READINESS.md` CRITICAL items are closed for the target (web-only vs full POS).
 2. Tag a release: `git tag -a vX.Y.Z -m "release vX.Y.Z"` and push tags.
-3. Deploy API + web from that tag with environment-specific secrets.
+3. Deploy from that tag with environment-specific secrets (prefer Vercel co-host per `VERCEL_DEPLOYMENT.md`).
 4. Apply migrations to the production Supabase project before cutting traffic.
 
-Phase 19 online deployment notes: see `docs/ONLINE_DEPLOYMENT_REPORT.md`.
+Phase 19 online notes (historical): `docs/ONLINE_DEPLOYMENT_REPORT.md` — prefer `VERCEL_DEPLOYMENT.md` for current Vercel settings.

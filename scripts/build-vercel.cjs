@@ -22,7 +22,9 @@ try {
   // Force CI/VERCEL so Vite's forceExit plugin kills leftover esbuild handles
   // (otherwise the deploy stays "Building" until the 45m timeout).
   run("npm run build --prefix apps/web", {
+    // Force same-origin API; override any root/.env VITE_API_URL=localhost.
     VITE_API_URL: "",
+    NODE_ENV: "production",
     VERCEL: process.env.VERCEL || "1",
     CI: process.env.CI || "1",
   });

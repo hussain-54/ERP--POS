@@ -44,11 +44,28 @@ export const config = {
   logLevel: process.env.LOG_LEVEL ?? "info",
 };
 
+/** Detect example/placeholder values from env templates (never real secrets). */
+export function isEnvPlaceholder(value: string): boolean {
+  const v = value.trim().toLowerCase();
+  if (!v) return true;
+  return (
+    v.includes("your-project") ||
+    v.includes("your-prod-project") ||
+    v.includes("your-anon") ||
+    v.includes("your-prod-anon") ||
+    v.includes("your-service") ||
+    v.includes("your-prod-service") ||
+    v.includes("your-staging") ||
+    v.includes("example.com") ||
+    v.includes("changeme")
+  );
+}
+
 export function supabaseConfigured(): boolean {
   return Boolean(
     config.supabaseUrl &&
       config.supabaseAnonKey &&
-      !config.supabaseUrl.includes("your-project"),
+      !isEnvPlaceholder(config.supabaseUrl),
   );
 }
 
@@ -57,13 +74,13 @@ export function assertProductionConfig(): void {
   if (config.appEnv === "development") return;
   const onVercel = process.env.VERCEL === "1";
   const missing: string[] = [];
-  if (!config.supabaseUrl || config.supabaseUrl.includes("your-project")) {
+  if (!config.supabaseUrl || isEnvPlaceholder(config.supabaseUrl)) {
     missing.push("SUPABASE_URL");
   }
-  if (!config.supabaseAnonKey || config.supabaseAnonKey.includes("your-anon")) {
+  if (!config.supabaseAnonKey || isEnvPlaceholder(config.supabaseAnonKey)) {
     missing.push("SUPABASE_ANON_KEY");
   }
-  if (!config.supabaseServiceRoleKey || config.supabaseServiceRoleKey.includes("your-service")) {
+  if (!config.supabaseServiceRoleKey || isEnvPlaceholder(config.supabaseServiceRoleKey)) {
     missing.push("SUPABASE_SERVICE_ROLE_KEY");
   }
   // Co-hosted Vercel API derives CORS from VERCEL_URL; dedicated hosts still need API_CORS_ORIGIN

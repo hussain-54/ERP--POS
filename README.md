@@ -46,11 +46,18 @@ npm run dev:web
 |---------|---------|
 | `npm run dev:web` / `dev:api` | Local servers |
 | `npm run build` | Packages + API + web production builds |
-| `npm run typecheck` / `lint` | TypeScript across workspaces |
+| `npm run build:vercel` | Vercel Build Output API (SPA + serverless Express) |
+| `npm run typecheck` / `lint` | TypeScript across workspaces (`lint` = typecheck) |
+| `npm run test` / `test:foundation` | Foundation unit/integration tests |
 | `npm run test:phase17` | Integration QA suite |
 | `npm run test:phase18` | Readiness-focused tests + desktop prepare check |
-| `npm run db:verify` | Migration + seed presence / RLS smoke checks |
+| `npm run db:verify` | Migration + seed presence / RLS smoke checks (no live DB) |
+| `npm run smoke:online` | Health / auth smoke against `SMOKE_API_URL` |
 | `npm run desktop:prepare` | Electron scaffold readiness (reports blockers) |
+
+## Deploy (Vercel)
+
+Co-hosted SPA + API on one Vercel project. See **[`docs/VERCEL_DEPLOYMENT.md`](docs/VERCEL_DEPLOYMENT.md)** (Node 24, `build:vercel`, empty `VITE_API_URL`). Readiness report: [`docs/VERCEL_READINESS_REPORT.md`](docs/VERCEL_READINESS_REPORT.md).
 
 ## Supabase
 

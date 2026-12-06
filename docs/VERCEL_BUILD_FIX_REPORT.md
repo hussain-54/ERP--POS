@@ -1,5 +1,8 @@
 # Vercel Build Fix Report
 
+> **Historical.** Current deploy path is Node **24** + `npm run build:vercel` (Build Output API).  
+> See [`VERCEL_DEPLOYMENT.md`](./VERCEL_DEPLOYMENT.md). Sections below that cite Node 20 / `build:web` are superseded.
+
 **Date:** 2026-08-11  
 **Repo:** https://github.com/hussain-54/ERP--POS  
 **Phase:** Pre-Phase 19 — fix Linux/`cmd.exe` install failure only

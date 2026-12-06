@@ -8,7 +8,7 @@ ensureNodeWebSocket();
 
 /**
  * @supabase/realtime-js requires a WebSocket constructor.
- * Node 20 (Vercel/Docker `engines.node: 20.x`) has none; Node 22+ does.
+ * Polyfill for runtimes without native WebSocket (older Node); repo targets Node 24.x.
  */
 export function nodeWebSocketTransport(): WebSocketLikeConstructor {
   if (typeof globalThis.WebSocket === "function") {

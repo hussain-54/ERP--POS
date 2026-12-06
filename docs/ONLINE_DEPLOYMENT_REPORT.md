@@ -1,5 +1,9 @@
 # ONLINE DEPLOYMENT REPORT — Phase 19
 
+> **Superseded for Vercel settings:** use [`VERCEL_DEPLOYMENT.md`](./VERCEL_DEPLOYMENT.md)  
+> (Node **24**, `npm run build:vercel`, Build Output API, leave `VITE_API_URL` empty for co-hosted SPA+API).  
+> This Phase 19 report is historical and may still describe split-host / `build:web` flows.
+
 **Date:** 2026-08-11  
 **Repo:** https://github.com/hussain-54/ERP--POS  
 **Verdict: PARTIAL — production builds + local smoke ready; public web/API URLs not cut over from this environment**
@@ -38,7 +42,7 @@ Electron / offline POS remains **CRITICAL** (see `docs/PRODUCTION_READINESS.md`)
 | `VITE_SUPABASE_URL` | Yes | Production Supabase URL |
 | `VITE_SUPABASE_ANON_KEY` | Yes | Anon / publishable only |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Optional alias | Accepted by `apps/web/src/lib/env.ts` |
-| `VITE_API_URL` | Yes | Public API origin (https) |
+| `VITE_API_URL` | Co-hosted Vercel: **No** (leave empty). Split API host: Yes (HTTPS origin) | Same-origin `/api` when empty; never localhost on Vercel |
 
 **Security:** Web production bundle scanned — **0** matches for `service_role` / `SERVICE_ROLE_KEY`.
 
@@ -152,7 +156,7 @@ Then complete the business flows manually (or with a future Playwright suite).
 3. **`SUPABASE_SERVICE_ROLE_KEY` missing** locally → cannot boot API with `APP_ENV=production`.  
 4. **Migrations apply to remote project unverified** (no Supabase CLI link).  
 5. **End-to-end business smoke** (product→purchase→sale→reports) not executed online.  
-6. **`VITE_API_URL` still points at localhost** in local env — must be the public API URL at **Vercel build time**.
+6. **`VITE_API_URL` still points at localhost** in local env — on Vercel co-host leave it **empty** (same-origin); only set an HTTPS API origin for split-host deploys.
 
 ---
 
@@ -160,7 +164,7 @@ Then complete the business flows manually (or with a future Playwright suite).
 
 1. Log in to Vercel (or set `VERCEL_TOKEN`) → set `VITE_*` → deploy / confirm GitHub integration URL.  
 2. Create Render (or Docker) API service from `render.yaml` / `Dockerfile.api` with production secrets.  
-3. Set `API_CORS_ORIGIN` to the exact Vercel origin; set `VITE_API_URL` to the API HTTPS URL; rebuild web.  
+3. Set `API_CORS_ORIGIN` for custom domains; leave `VITE_API_URL` empty for co-hosted Vercel (or set HTTPS API URL only for split host); rebuild web.  
 4. Add `SUPABASE_SERVICE_ROLE_KEY` only on the API host.  
 5. `npx supabase db push` against the production project; confirm Auth users + `user_profiles`.  
 6. Run `npm run smoke:online` against public URLs; then manual business smoke.  

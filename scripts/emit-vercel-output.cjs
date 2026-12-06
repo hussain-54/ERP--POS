@@ -80,14 +80,10 @@ async function main() {
     "utf8",
   );
 
-  // Also keep api/index.js in sync for local/debug (thin stub → sidecar).
+  // Local/debug sidecar only (gitignored). Do not rewrite tracked api/index.js —
+  // production uses Build Output API (.vercel/output/functions/api.func).
   const localHandler = path.join(root, "api/handler.cjs");
   fs.copyFileSync(path.join(funcDir, "index.js"), localHandler);
-  fs.writeFileSync(
-    path.join(root, "api/index.js"),
-    `const loaded = require("./handler.cjs");\nmodule.exports = typeof loaded === "function" ? loaded : loaded.default;\n`,
-    "utf8",
-  );
 
   const config = {
     version: 3,

@@ -9,6 +9,7 @@ import type {
   ProductStockSummary,
 } from "@electronic-erp/contracts";
 import { apiFetch } from "@/lib/api";
+import { env } from "@/lib/env";
 import { authStorage } from "@/features/auth/auth-service";
 
 function token(): string {
@@ -236,14 +237,13 @@ export const catalogApi = {
     });
   },
   async exportProductsCsv(): Promise<string> {
-    const res = await fetch(
-      `${import.meta.env.VITE_API_URL ?? "http://localhost:4000"}/api/v1/catalog/export/products`,
-      { headers: { Authorization: `Bearer ${token()}` } },
-    );
+    const res = await fetch(`${env.apiUrl}/api/v1/catalog/export/products`, {
+      headers: { Authorization: `Bearer ${token()}` },
+    });
     if (!res.ok) throw new Error("Export failed");
     return res.text();
   },
   templateUrl(entity: string) {
-    return `${import.meta.env.VITE_API_URL ?? "http://localhost:4000"}/api/v1/catalog/import/templates/${entity}`;
+    return `${env.apiUrl}/api/v1/catalog/import/templates/${entity}`;
   },
 };
