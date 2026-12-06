@@ -37,7 +37,8 @@ async function bundleApi(outfile) {
     outfile,
     bundle: true,
     platform: "node",
-    target: "node20",
+    // Match package.json engines (24.x). nodejs20.x is disabled on Vercel (2026-10-01).
+    target: "node24",
     format: "cjs",
     sourcemap: false,
     logLevel: "info",
@@ -66,7 +67,8 @@ async function main() {
     path.join(funcDir, ".vc-config.json"),
     JSON.stringify(
       {
-        runtime: "nodejs20.x",
+        // Must match package.json engines.node — nodejs20.x rejects new deploys after 2026-10-01.
+        runtime: "nodejs24.x",
         handler: "index.js",
         launcherType: "Nodejs",
         shouldAddHelpers: true,

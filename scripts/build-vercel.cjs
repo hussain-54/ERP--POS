@@ -19,7 +19,13 @@ function run(cmd, env = {}) {
 try {
   run("npm run build:packages");
   // Same-origin API on Vercel — do not bake localhost into the web bundle.
-  run("npm run build --prefix apps/web", { VITE_API_URL: "" });
+  // Force CI/VERCEL so Vite's forceExit plugin kills leftover esbuild handles
+  // (otherwise the deploy stays "Building" until the 45m timeout).
+  run("npm run build --prefix apps/web", {
+    VITE_API_URL: "",
+    VERCEL: process.env.VERCEL || "1",
+    CI: process.env.CI || "1",
+  });
   run("node scripts/emit-vercel-output.cjs");
   console.log("[build-vercel] done");
   process.exit(0);

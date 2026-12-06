@@ -15,8 +15,11 @@ function forceExitOnVercel(): Plugin {
     apply: "build",
     closeBundle() {
       if (process.env.VERCEL !== "1" && process.env.CI !== "1") return;
-      // Defer so Vite can flush logs, then terminate the Node process.
-      setTimeout(() => process.exit(0), 0);
+      // Defer so Vite can flush logs, then terminate leftover esbuild services.
+      setTimeout(() => {
+        // eslint-disable-next-line no-process-exit
+        process.exit(0);
+      }, 250);
     },
   };
 }

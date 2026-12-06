@@ -70,6 +70,7 @@
     "autoprefixer": "^10.4.20",
     "electron": "^34.5.8",
     "electron-builder": "^25.1.8",
+    "esbuild": "^0.28.2",
     "jsdom": "^26.0.0",
     "postcss": "^8.5.3",
     "supertest": "^7.0.0",
